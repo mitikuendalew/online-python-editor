@@ -2,6 +2,6 @@
   "name": "online-python-editor",
   "compatibility_date": "2026-12-05",
   "assets": {
-    "directory": "./public"
+    "directory": "online-python-editor/online_python_ide_playground.html"
   }
 }
