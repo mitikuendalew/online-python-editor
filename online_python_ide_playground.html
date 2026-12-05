@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PyStudio — Free Online Python Compiler & Playground</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Pyodide (Real Python 3 in WebAssembly - Zero Backend/Database) -->
+    <script src="https://cdn.jsdelivr.net/pyodide/v0.25.1/full/pyodide.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbars for Editor and Terminal */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(156, 163, 175, 0.4);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(156, 163, 175, 0.7);
+        }
+
+        /* Synchronize textarea & line numbers cleanly */
+        .editor-textarea {
+            tab-size: 4;
+            -moz-tab-size: 4;
+            resize: none;
+            outline: none;
+            white-space: pre;
+            overflow-wrap: normal;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 h-screen flex flex-col overflow-hidden transition-colors duration-200 select-none">
+
+    <!-- Top Navigation Header (Inspired by online-python.com, completely ad-free) -->
+    <header class="bg-gradient-to-r from-blue-600 to-indigo-600 dark:from-slate-900 dark:to-slate-800 text-white px-4 py-2.5 shadow-md flex flex-wrap items-center justify-between gap-3 z-20 border-b border-blue-700/40 dark:border-slate-800">
+        <!-- Brand Logo -->
+        <div class="flex items-center gap-2.5">
+            <div class="bg-white/15 backdrop-blur-sm p-1.5 rounded-xl border border-white/20 shadow-inner flex items-center justify-center">
+                <!-- Python-inspired Emblem -->
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none">
+                    <path d="M11.9 2C7.8 2 8.1 3.8 8.1 3.8V5.7H12V6.3H6.5C6.5 6.3 3.9 6 3.9 10.1C3.9 14.2 6.2 14 6.2 14H7.6V12.1C7.6 12.1 7.5 9.8 9.9 9.8H13.8C13.8 9.8 16 9.8 16 7.7V4.2C16 4.2 16.3 2 11.9 2ZM9.7 3.3C10.1 3.3 10.4 3.6 10.4 4C10.4 4.4 10.1 4.7 9.7 4.7C9.3 4.7 9 4.4 9 4C9 3.6 9.3 3.3 9.7 3.3Z" fill="#FFD43B"/>
+                    <path d="M12.1 22C16.2 22 15.9 20.2 15.9 20.2V18.3H12V17.7H17.5C17.5 17.7 20.1 18 20.1 13.9C20.1 9.8 17.8 10 17.8 10H16.4V11.9C16.4 11.9 16.5 14.2 14.1 14.2H10.2C10.2 14.2 8 14.2 8 16.3V19.8C8 19.8 7.7 22 12.1 22ZM14.3 20.7C13.9 20.7 13.6 20.4 13.6 20C13.6 19.6 13.9 19.3 14.3 19.3C14.7 19.3 15 19.6 15 20C15 20.4 14.7 20.7 14.3 20.7Z" fill="#64B5F6"/>
+                </svg>
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <h1 class="font-bold text-base sm:text-lg tracking-tight leading-none">ONLINE PYTHON</h1>
+                    <span class="hidden sm:inline-block text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-300/30">
+                        100% Free • No Login
+                    </span>
+                </div>
+                <p class="text-[11px] text-blue-100 dark:text-slate-400 hidden md:block">Client-side Python 3 Compiler & Playground</p>
+            </div>
+        </div>
+
+        <!-- Right Header Controls -->
+        <div class="flex items-center gap-2 sm:gap-3">
+            <!-- Sample Code Snippets Selector -->
+            <div class="relative">
+                <select id="snippetSelect" aria-label="Load sample code" class="appearance-none bg-white/15 hover:bg-white/25 dark:bg-slate-800 dark:hover:bg-slate-700 text-white text-xs sm:text-sm font-medium rounded-xl pl-3 pr-8 py-2 border border-white/20 dark:border-slate-700 cursor-pointer focus:outline-none focus:ring-2 focus:ring-white/40 transition">
+                    <option value="" disabled selected class="text-slate-800">Examples & Snippets...</option>
+                    <option value="hello" class="text-slate-800">1. Hello World</option>
+                    <option value="fibonacci" class="text-slate-800">2. Fibonacci Sequence</option>
+                    <option value="datastructures" class="text-slate-800">3. Lists & Dictionaries</option>
+                    <option value="calculator" class="text-slate-800">4. Interactive Math & Stats</option>
+                    <option value="ascii" class="text-slate-800">5. ASCII Pyramid Art</option>
+                </select>
+                <i data-lucide="chevron-down" class="w-4 h-4 text-white/80 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            </div>
+
+            <!-- Engine Status Pill -->
+            <div id="engineBadge" class="flex items-center gap-1.5 bg-black/20 dark:bg-slate-950/60 px-2.5 py-1.5 rounded-xl border border-white/10 text-xs font-medium">
+                <span id="statusDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                <span id="statusText" class="hidden sm:inline">Loading Python...</span>
+            </div>
+
+            <!-- Dark / Light Mode Toggle -->
+            <button id="themeToggle" title="Toggle Dark/Light Theme" class="p-2 rounded-xl bg-white/15 hover:bg-white/25 dark:bg-slate-800 dark:hover:bg-slate-700 border border-white/20 dark:border-slate-700 transition active:scale-95">
+                <i id="themeIconSun" data-lucide="sun" class="w-4 h-4 hidden"></i>
+                <i id="themeIconMoon" data-lucide="moon" class="w-4 h-4"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Workspace Container (Full width, distraction-free, zero ads) -->
+    <main class="flex-1 flex flex-col max-w-7xl w-full mx-auto p-2 sm:p-4 gap-3 overflow-hidden">
+
+        <!-- Editor Toolbar -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 flex flex-col flex-1 min-h-0 overflow-hidden">
+            
+            <!-- Top Action Bar inside Editor Card -->
+            <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-slate-100/80 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800">
+                
+                <!-- File Tab Area -->
+                <div class="flex items-center gap-1.5">
+                    <div class="flex items-center gap-2 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 px-3.5 py-1.5 rounded-xl border border-slate-200/90 dark:border-slate-700 shadow-xs text-xs sm:text-sm font-mono font-medium">
+                        <span class="w-2 h-2 rounded-full bg-blue-500"></span>
+                        <span>main.py</span>
+                    </div>
+                    <button id="downloadBtn" title="Download main.py" class="p-2 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-slate-700/70 rounded-xl transition">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Utility Buttons: Undo, Redo, Copy, Clear -->
+                <div class="flex items-center gap-1.5 sm:gap-2">
+                    <button id="copyBtn" class="flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xs transition active:scale-95">
+                        <i data-lucide="copy" class="w-3.5 h-3.5 text-blue-600 dark:text-blue-400"></i>
+                        <span>Copy Code</span>
+                    </button>
+                    <button id="clearEditorBtn" class="flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:text-rose-600 dark:hover:text-rose-400 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xs transition active:scale-95">
+                        <i data-lucide="eraser" class="w-3.5 h-3.5"></i>
+                        <span>Clear</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Code Editing Surface with Line Numbers -->
+            <div class="relative flex-1 flex min-h-0 bg-white dark:bg-slate-900 font-mono text-sm sm:text-[15px] leading-6">
+                <!-- Line Numbers Gutter -->
+                <div id="lineNumbers" aria-hidden="true" class="w-12 sm:w-14 py-4 px-2 text-right select-none bg-slate-50/70 dark:bg-slate-950/40 text-slate-400 dark:text-slate-500 border-r border-slate-200/80 dark:border-slate-800 overflow-hidden font-mono text-sm sm:text-[15px] leading-6">
+                    1
+                </div>
+
+                <!-- Interactive Code Textarea -->
+                <textarea 
+                    id="codeEditor" 
+                    spellcheck="false" 
+                    autocapitalize="off" 
+                    autocomplete="off" 
+                    autocorrect="off"
+                    placeholder="# Write your Python 3 code here..."
+                    class="editor-textarea flex-1 w-full h-full p-4 bg-transparent text-slate-800 dark:text-slate-100 caret-blue-600 dark:caret-blue-400 selection:bg-blue-500/20 font-mono text-sm sm:text-[15px] leading-6 select-text"
+                >print('hello world')
+
+# Try writing any Python 3 code below!
+name = "Python Developer"
+squares = [x**2 for x in range(1, 6)]
+print(f"Welcome, {name}! Here are squares 1-5: {squares}")</textarea>
+            </div>
+
+            <!-- Editor Status Footer Bar -->
+            <div class="px-4 py-1.5 bg-slate-50 dark:bg-slate-950/60 border-t border-slate-200/80 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                <div class="flex items-center gap-3">
+                    <span class="flex items-center gap-1.5 font-medium text-slate-600 dark:text-slate-300">
+                        <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                        Python 3.11 (Pyodide)
+                    </span>
+                    <span id="cursorPos">Ln 1, Col 1</span>
+                </div>
+                <div class="hidden sm:flex items-center gap-4">
+                    <span>Spaces: 4</span>
+                    <span>Shortcut: <kbd class="px-1.5 py-0.5 bg-slate-200/80 dark:bg-slate-800 rounded text-[11px] font-mono">Ctrl + Enter</kbd> to Run</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Middle Execution Bar (Run Button & Quick Controls) -->
+        <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+            <div class="flex items-center gap-2.5">
+                <button id="runBtn" disabled class="flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm text-white bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-400 dark:disabled:bg-slate-700 disabled:cursor-not-allowed shadow-md shadow-emerald-600/20 transition active:scale-95 cursor-pointer">
+                    <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+                    <span id="runBtnText">Initializing...</span>
+                </button>
+
+                <button id="clearTerminalBtn" class="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl font-medium text-xs sm:text-sm text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 shadow-xs transition active:scale-95">
+                    <i data-lucide="trash-2" class="w-4 h-4 text-slate-500"></i>
+                    <span>Clear Console</span>
+                </button>
+            </div>
+
+            <div id="execMeta" class="text-xs text-slate-500 dark:text-slate-400 font-mono">
+                Ready to execute locally in browser
+            </div>
+        </div>
+
+        <!-- Bottom Terminal Output Panel -->
+        <div class="h-48 sm:h-56 md:h-64 bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 flex flex-col overflow-hidden shrink-0">
+            <!-- Terminal Header Tabs -->
+            <div class="flex items-center justify-between px-4 py-2 bg-slate-100/80 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800">
+                <div class="flex items-center gap-2">
+                    <div class="flex items-center gap-1.5 text-xs font-bold tracking-wider uppercase text-blue-600 dark:text-blue-400 border-b-2 border-blue-600 dark:border-blue-400 pb-0.5">
+                        <i data-lucide="terminal" class="w-3.5 h-3.5"></i>
+                        <span>TERMINAL</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button id="copyOutputBtn" title="Copy Terminal Output" class="p-1.5 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white rounded-lg hover:bg-slate-200/70 dark:hover:bg-slate-700/70 transition">
+                        <i data-lucide="clipboard-copy" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Terminal Output Scroll Area -->
+            <div id="terminalOutput" class="flex-1 p-4 overflow-y-auto font-mono text-sm leading-relaxed select-text bg-slate-50/50 dark:bg-slate-950/70 text-slate-800 dark:text-slate-200 whitespace-pre-wrap"><span class="text-slate-400 dark:text-slate-500 italic">Loading Python WebAssembly runtime... Please wait a moment.</span></div>
+        </div>
+    </main>
+
+    <!-- Floating Toast Notification (Replaces alert() cleanly) -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 dark:bg-slate-800 text-white px-4 py-2.5 rounded-xl shadow-lg border border-slate-700 flex items-center gap-2 text-sm font-medium">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+            <span id="toastMessage">Copied to clipboard!</span>
+        </div>
+    </div>
+
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // DOM Elements
+        const codeEditor = document.getElementById('codeEditor');
+        const lineNumbers = document.getElementById('lineNumbers');
+        const cursorPos = document.getElementById('cursorPos');
+        const runBtn = document.getElementById('runBtn');
+        const runBtnText = document.getElementById('runBtnText');
+        const clearEditorBtn = document.getElementById('clearEditorBtn');
+        const clearTerminalBtn = document.getElementById('clearTerminalBtn');
+        const copyBtn = document.getElementById('copyBtn');
+        const copyOutputBtn = document.getElementById('copyOutputBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const terminalOutput = document.getElementById('terminalOutput');
+        const statusDot = document.getElementById('statusDot');
+        const statusText = document.getElementById('statusText');
+        const execMeta = document.getElementById('execMeta');
+        const snippetSelect = document.getElementById('snippetSelect');
+        const themeToggle = document.getElementById('themeToggle');
+        const themeIconSun = document.getElementById('themeIconSun');
+        const themeIconMoon = document.getElementById('themeIconMoon');
+
+        let pyodideInstance = null;
+        let isRunning = false;
+
+        // Sample Python Snippets
+        const SNIPPETS = {
+            hello: `print('hello world')`,
+            fibonacci: `# Generate Fibonacci numbers up to n terms
+def fibonacci(n):
+    sequence = []
+    a, b = 0, 1
+    for _ in range(n):
+        sequence.append(a)
+        a, b = b, a + b
+    return sequence
+
+terms = 12
+print(f"First {terms} Fibonacci numbers:")
+print(fibonacci(terms))`,
+            datastructures: `# Working with Python Lists, Sets, and Dictionaries
+students = [
+    {"name": "Amina", "score": 94},
+    {"name": "Dawit", "score": 88},
+    {"name": "Sara", "score": 97},
+    {"name": "Abel", "score": 82}
+]
+
+top_students = [s["name"] for s in students if s["score"] >= 90]
+average_score = sum(s["score"] for s in students) / len(students)
+
+print("All Students:", len(students))
+print("Honor Roll (>=90):", ", ".join(top_students))
+print(f"Class Average: {average_score:.1f}%")`,
+            calculator: `import math
+import statistics
+
+data = [14, 18, 22, 25, 29, 31, 35, 42]
+
+print("=== Statistical Summary ===")
+print(f"Dataset : {data}")
+print(f"Mean    : {statistics.mean(data):.2f}")
+print(f"Median  : {statistics.median(data):.2f}")
+print(f"Std Dev : {statistics.stdev(data):.2f}")
+print(f"Pi * 2  : {math.pi * 2:.6f}")`,
+            ascii: `# Classic Python Pattern Generator
+rows = 7
+print("Python Pyramid Pattern:\\n")
+for i in range(1, rows + 1):
+    spaces = " " * (rows - i)
+    stars = "* " * i
+    print(spaces + stars)`
+        };
+
+        // Toast Notification Helper (Never uses alert())
+        let toastTimeout;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toastMessage');
+            toastMsg.textContent = message;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2200);
+        }
+
+        // Theme Toggle Logic
+        function setDarkTheme(isDark) {
+            if (isDark) {
+                document.documentElement.classList.add('dark');
+                themeIconSun.classList.remove('hidden');
+                themeIconMoon.classList.add('hidden');
+            } else {
+                document.documentElement.classList.remove('dark');
+                themeIconSun.classList.add('hidden');
+                themeIconMoon.classList.remove('hidden');
+            }
+        }
+
+        // Respect system theme initially
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        setDarkTheme(prefersDark);
+
+        themeToggle.addEventListener('click', () => {
+            const isCurrentlyDark = document.documentElement.classList.contains('dark');
+            setDarkTheme(!isCurrentlyDark);
+        });
+
+        // Update Line Numbers & Cursor Coordinates
+        function updateLineNumbers() {
+            const lines = codeEditor.value.split('\n').length;
+            let numbersHtml = '';
+            for (let i = 1; i <= lines; i++) {
+                numbersHtml += i + '\n';
+            }
+            lineNumbers.textContent = numbersHtml;
+        }
+
+        function updateCursorPosition() {
+            const textBeforeCursor = codeEditor.value.substring(0, codeEditor.selectionStart);
+            const lines = textBeforeCursor.split('\n');
+            const currentLine = lines.length;
+            const currentCol = lines[lines.length - 1].length + 1;
+            cursorPos.textContent = `Ln ${currentLine}, Col ${currentCol}`;
+        }
+
+        // Sync scrolling between line numbers and textarea
+        codeEditor.addEventListener('scroll', () => {
+            lineNumbers.scrollTop = codeEditor.scrollTop;
+        });
+
+        codeEditor.addEventListener('input', () => {
+            updateLineNumbers();
+            updateCursorPosition();
+        });
+
+        codeEditor.addEventListener('click', updateCursorPosition);
+        codeEditor.addEventListener('keyup', updateCursorPosition);
+
+        // Handle Tab Key Indentation inside Editor (4 spaces)
+        codeEditor.addEventListener('keydown', (e) => {
+            // Ctrl+Enter or Cmd+Enter to run code
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                e.preventDefault();
+                if (!runBtn.disabled) executePythonCode();
+                return;
+            }
+
+            if (e.key === 'Tab') {
+                e.preventDefault();
+                const start = codeEditor.selectionStart;
+                const end = codeEditor.selectionEnd;
+                codeEditor.value = codeEditor.value.substring(0, start) + '    ' + codeEditor.value.substring(end);
+                codeEditor.selectionStart = codeEditor.selectionEnd = start + 4;
+                updateLineNumbers();
+                updateCursorPosition();
+            }
+        });
+
+        // Load Sample Snippet
+        snippetSelect.addEventListener('change', (e) => {
+            const key = e.target.value;
+            if (SNIPPETS[key]) {
+                codeEditor.value = SNIPPETS[key];
+                updateLineNumbers();
+                updateCursorPosition();
+                showToast(`Loaded "${e.target.options[e.target.selectedIndex].text}"`);
+            }
+        });
+
+        // Copy Code to Clipboard (Using execCommand fallback for iframe compatibility)
+        function copyTextToClipboard(text, successMessage) {
+            const tempInput = document.createElement('textarea');
+            tempInput.value = text;
+            tempInput.style.position = 'fixed';
+            tempInput.style.opacity = '0';
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMessage);
+            } catch (err) {
+                showToast('Unable to copy text');
+            }
+            document.body.removeChild(tempInput);
+        }
+
+        copyBtn.addEventListener('click', () => {
+            copyTextToClipboard(codeEditor.value, 'Python code copied to clipboard!');
+        });
+
+        copyOutputBtn.addEventListener('click', () => {
+            copyTextToClipboard(terminalOutput.innerText, 'Terminal output copied!');
+        });
+
+        // Download main.py locally
+        downloadBtn.addEventListener('click', () => {
+            const blob = new Blob([codeEditor.value], { type: 'text/x-python' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'main.py';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Downloaded main.py');
+        });
+
+        // Clear Editor
+        clearEditorBtn.addEventListener('click', () => {
+            codeEditor.value = '';
+            updateLineNumbers();
+            updateCursorPosition();
+            codeEditor.focus();
+        });
+
+        // Clear Terminal
+        clearTerminalBtn.addEventListener('click', () => {
+            terminalOutput.innerHTML = '<span class="text-slate-400 dark:text-slate-500 italic">Console cleared. Click "Run" to execute your code.</span>';
+            execMeta.textContent = 'Console cleared';
+        });
+
+        // Append formatted lines to Terminal
+        function appendTerminal(text, type = 'stdout') {
+            const span = document.createElement('span');
+            span.textContent = text;
+            if (type === 'stderr') {
+                span.className = 'text-rose-600 dark:text-rose-400 font-medium';
+            } else if (type === 'system') {
+                span.className = 'text-slate-400 dark:text-slate-500 block mt-2 pt-2 border-t border-slate-200/70 dark:border-slate-800/80 text-xs';
+            }
+            terminalOutput.appendChild(span);
+            terminalOutput.scrollTop = terminalOutput.scrollHeight;
+        }
+
+        // Initialize Pyodide WebAssembly Runtime
+        async function initPythonEngine() {
+            try {
+                pyodideInstance = await loadPyodide();
+
+                // Configure custom input() prompt using a clean browser prompt fallback if user calls input()
+                pyodideInstance.runPython(`
+import builtins
+import js
+
+def _browser_input(prompt_text=""):
+    if prompt_text:
+        print(prompt_text, end="")
+    res = js.window.prompt(str(prompt_text) if prompt_text else "Python input():")
+    val = res if res is not None else ""
+    print(val)
+    return val
+
+builtins.input = _browser_input
+                `);
+
+                // Update UI to Ready State
+                statusDot.classList.remove('bg-amber-400', 'animate-pulse');
+                statusDot.classList.add('bg-emerald-400');
+                statusText.textContent = 'Python 3 Ready';
+                runBtn.disabled = false;
+                runBtnText.textContent = 'Run';
+                terminalOutput.innerHTML = '<span class="text-emerald-600 dark:text-emerald-400 font-medium">✓ Python 3.11 environment ready! Click "Run" (or press Ctrl+Enter) to execute.</span>';
+            } catch (error) {
+                statusDot.classList.remove('bg-amber-400', 'animate-pulse');
+                statusDot.classList.add('bg-rose-500');
+                statusText.textContent = 'Engine Error';
+                terminalOutput.innerHTML = `<span class="text-rose-500">Failed to load Python engine: ${error.message}. Please check your internet connection and refresh.</span>`;
+            }
+        }
+
+        // Execute User Python Code
+        async function executePythonCode() {
+            if (!pyodideInstance || isRunning) return;
+
+            const code = codeEditor.value;
+            isRunning = true;
+            runBtn.disabled = true;
+            runBtnText.textContent = 'Running...';
+            terminalOutput.innerHTML = '';
+
+            const startTime = performance.now();
+
+            // Redirect stdout & stderr cleanly per run
+            pyodideInstance.setStdout({
+                batched: (msg) => appendTerminal(msg + '\n', 'stdout')
+            });
+            pyodideInstance.setStderr({
+                batched: (msg) => appendTerminal(msg + '\n', 'stderr')
+            });
+
+            try {
+                await pyodideInstance.runPythonAsync(code);
+                const elapsed = ((performance.now() - startTime) / 1000).toFixed(3);
+                appendTerminal(`** Process exited - Return Code: 0 (${elapsed}s) **`, 'system');
+                execMeta.textContent = `Executed in ${elapsed}s`;
+            } catch (err) {
+                const elapsed = ((performance.now() - startTime) / 1000).toFixed(3);
+                appendTerminal(err.toString(), 'stderr');
+                appendTerminal(`** Process exited - Return Code: 1 (${elapsed}s) **`, 'system');
+                execMeta.textContent = `Failed in ${elapsed}s`;
+            } finally {
+                isRunning = false;
+                runBtn.disabled = false;
+                runBtnText.textContent = 'Run';
+            }
+        }
+
+        runBtn.addEventListener('click', executePythonCode);
+
+        // Initial setup on load
+        window.addEventListener('load', () => {
+            updateLineNumbers();
+            updateCursorPosition();
+            initPythonEngine();
+        });
+    </script>
+</body>
+</html>
